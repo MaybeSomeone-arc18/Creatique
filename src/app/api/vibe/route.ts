@@ -14,7 +14,6 @@ import type { VibeRequest } from "@/types";
  *   - preset is an alias for presetId (backward compat with frontend using data.preset)
  */
 export async function POST(request: Request) {
-  console.log("GEMINI KEY EXISTS:", !!process.env.GEMINI_API_KEY);
   try {
     const body = (await request.json()) as VibeRequest;
 
@@ -36,13 +35,9 @@ export async function POST(request: Request) {
       );
     }
 
-    console.log(`[vibe route] Received vibe: "${vibeText}"`);
-
     // ── Attempt Gemini First ──
     try {
       const { quote, presetId } = await askGeminiForVibe(vibeText);
-
-      console.log("[vibe route] ✅ Gemini success — presetId:", presetId, "quote:", quote);
 
       return NextResponse.json({
         quote,
@@ -68,10 +63,6 @@ export async function POST(request: Request) {
         : fallback.quote;
 
       const source = hasCustomQuote ? "custom" : "curated-fallback";
-
-      console.log(
-        `[vibe route] Fallback result — source: "${source}", presetId: "${fallback.presetId}", quote: "${finalQuote}"`
-      );
 
       return NextResponse.json({
         quote: finalQuote,
