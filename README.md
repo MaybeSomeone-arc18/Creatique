@@ -1,34 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Creatique
 
-## Getting Started
+I take a lot of photos and never know what to write on them. Creatique takes one photo and one line of feeling, and gives the photo back with a single short quote on it in one of five styles.
 
-First, run the development server:
+It is a phone-first web app with four screens: upload, name the vibe, wait, download.
+
+## How it works
+
+1. You pick a photo. It uploads from the browser straight to Cloudinary with an unsigned preset.
+2. You type the vibe as a sentence.
+3. `POST /api/vibe` asks Gemini for a quote of at most 120 characters and one preset id, as strict JSON. If the key is missing or the call fails, `pickRuleBasedVibe` answers instead: a weighted keyword scorer picks the preset in `src/lib/style-presets.ts`, and `src/lib/quotes.ts` picks a quote from a hand-written bank.
+4. The finished image is a Cloudinary transformation URL: filters plus a text overlay per preset, built in `buildFinalImageUrl`. The server never touches pixels.
+
+The five presets are `golden`, `mist`, `noir`, `bloom` and `dusk`.
+
+## Stack
+
+Next.js 16 with the App Router, React 19, Tailwind 4, TypeScript. No database and no accounts. Nothing a visitor uploads or types is stored on the server.
+
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local   # fill in the three values below
+npm install
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Variable | What it is |
+|:---|:---|
+| `GEMINI_API_KEY` | Server side only. Read in `src/lib/gemini.ts`. |
+| `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | Cloud name used for the upload and for every transformation URL. |
+| `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` | Unsigned upload preset. |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Tests
 
-## Learn More
+The quote bank and the preset scorer have smoke tests in `src/lib/__tests__/`. They run as plain scripts:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npx tsx src/lib/__tests__/quotes.test.ts
+npx tsx src/lib/__tests__/style-presets.test.ts
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+There is no `test` script in `package.json` yet, so nothing runs them automatically.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## What is rough
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- The quote is only as good as the model's mood that day. The fallback is a keyword table, so similar inputs get the same line.
+- The preset pick is a weighted keyword score, not a learned model. `golden` is the default when nothing matches.
+- The image only exists as a Cloudinary URL. There is no local renderer, so the app needs a Cloudinary account to do anything at all.
